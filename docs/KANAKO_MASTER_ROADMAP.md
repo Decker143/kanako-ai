@@ -738,3 +738,11 @@ Before every test, fix, refactor, or proposed resolution, identify the exact roa
 - [Current status] Migration recovery remains preparation-only: original bootstrap SQL is unavailable; reconstructed dependencies are documented; no faithful clean Supabase replay plus Dev data snapshot/restore rehearsal has passed. The conditional Dev rebuild approval is therefore still on hold. Existing Dev data is preserved; Production is untouched.
 - [Verification] CI #442 and #444 passed for documentation updates. These are application quality checks, not database migration replay tests.
 - [Impact and safety] Documentation-only alignment correction. No application code, Dev/Production schema or data, Auth, permissions, deployment, billing, paid service, model/provider, or AI execution changed.
+
+
+## Roadmap scope clarification — 2026-11-29
+
+- [Purpose] Remove the decorative 3D office floor and simulated employee movement because neither is a defined product requirement or acceptance criterion in the approved roadmap.
+- [Preserved roadmap capability] Keep the owner-managed meeting workflow, meeting records/attendees, reviewable meeting preparation drafts, employee profiles, department context, and task snapshots. These are represented in the roadmap's meeting, workforce, task, and owner-approval requirements and must not be removed as part of the 3D cleanup.
+- [Implementation boundary] The workforce page may present employee profiles and meeting tools in a conventional responsive interface. It must not simulate physical movement, claim employees are attending or collaborating in real time, or imply that an AI-generated preparation draft is a transcript or an approved decision.
+- [Roadmap alignment] This is a presentation-layer simplification and removal of unroadmapped simulation only. It does not add a product phase, change database schema/data, activate AI, or authorize Production deployment. Continue the existing Phase 1 verification and Production Readiness Gate sequence.
