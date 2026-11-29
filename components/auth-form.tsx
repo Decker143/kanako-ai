@@ -7,7 +7,7 @@ import { signIn, signUp, resendConfirmation } from "@/app/auth/actions";
 export function AuthForm({ error, message }: { error?: string; message?: string }) {
   const [mode, setMode] = useState<"signin" | "signup">("signin");
   return <div className="auth-wrap"><div className="auth-card">
-    <div className="logo-large"><div className="brand-mark">K</div><div><div style={{fontWeight:800,letterSpacing:".12em"}}>KANAKO AI</div><div className="muted" style={{fontSize:12}}>Your AI-powered virtual office</div></div></div>
+    <div className="logo-large"><div className="brand-mark">K</div><div><div style={{fontWeight:800,letterSpacing:".12em"}}>KANAKO AI</div><div className="muted" style={{fontSize:12}}>Your AI-powered virtual company workspace</div></div></div>
     <div className="panel"><div className="eyebrow">{mode === "signin" ? "Secure owner access" : "First-time setup"}</div><h1 style={{fontSize:28,marginBottom:8}}>{mode === "signin" ? "Welcome back" : "Create Owner Account"}</h1><p className="muted" style={{fontSize:13,marginTop:0,marginBottom:24}}>{mode === "signin" ? "Sign in to open your company and AI workforce." : "Set up your owner login. KANAKO AI will create your company workspace, nine departments, and Kanako CEO profile after verification."}</p>
       {error && <p className="error">{error}</p>}{message && <p className="success">{message}</p>}
       <form action={mode === "signin" ? signIn : signUp} className="form-stack">
