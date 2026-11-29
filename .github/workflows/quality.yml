@@ -6,7 +6,7 @@ concurrency:
 
 on:
   push:
-    branches: [main, feature/phase1-atomic-project-plan-approval, cleanup/roadmap-aligned-workforce-meetings, docs/phase1-verification-status-2026-11-29, fix/phase1-ineligible-task-visibility, docs/phase1-task-visibility-merge-2026-11-29]
+    branches: [main, feature/phase1-atomic-project-plan-approval, cleanup/roadmap-aligned-workforce-meetings, docs/phase1-verification-status-2026-11-29, fix/phase1-ineligible-task-visibility, docs/phase1-task-visibility-merge-2026-11-29, test/phase1-command-center-metrics]
   pull_request:
     branches: [main]
 
@@ -27,6 +27,8 @@ jobs:
         run: npm install
       - name: Assignment ranking tests
         run: npm run test:assignment
+      - name: Command Center metric tests
+        run: node --experimental-strip-types --test tests/command-center-metrics.test.mjs
       - name: Offline API handler regression tests
         run: npm run test:offline-api
       - name: Type check
