@@ -17,7 +17,7 @@ import { TaskSaveButton } from "@/components/task-save-button";
 import { TaskUpdateButton } from "@/components/task-update-button";
 import { OfflineOrgContext } from "@/components/offline-org-context";
 import { FlashNotice } from "@/components/flash-notice";
-import { exactCountOrUnavailable, hasUnavailableWorkloadMetrics } from "@/lib/command-center/metrics";
+import { exactCountOrUnavailable, hasUnavailableWorkloadMetrics, sumExactCounts } from "@/lib/command-center/metrics";
 
 const nav = [
   ["overview","Overview","◫"],["agents","AI Workforce","✧"],["departments","Departments","▦"],
@@ -86,7 +86,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{er
   const nowIso = now.toISOString();
   const staleCutoffIso = new Date(now.getTime() - 72 * 60 * 60 * 1000).toISOString();
   const nonActiveAgentIds = (agents ?? []).filter(agent => agent.status !== "active").map(agent => agent.id);
-  const [openTaskCountResult, pendingApprovalCountResult, blockedTaskCountResult, overdueTaskCountResult, staleTaskCountResult, unassignedTaskCountResult, highPriorityTaskCountResult, assignedToNonActiveCountResult] = await Promise.all([
+  const [openTaskCountResult, pendingApprovalCountResult, blockedTaskCountResult, overdueTaskCountResult, staleTaskCountResult, unassignedTaskCountResult, highPriorityTaskCountResult, assignedToNonActiveCountResult, failedAgentRunCountResult, failedWorkflowRunCountResult, agingApprovalCountResult] = await Promise.all([
     supabase.from("tasks").select("id",{count:"exact",head:true}).eq("organization_id",orgId).not("status","in",'("completed","cancelled")'),
     supabase.from("approvals").select("id",{count:"exact",head:true}).eq("organization_id",orgId).eq("status","pending"),
     supabase.from("tasks").select("id",{count:"exact",head:true}).eq("organization_id",orgId).eq("status","blocked"),
@@ -97,6 +97,9 @@ export default async function Home({ searchParams }: { searchParams: Promise<{er
     nonActiveAgentIds.length
       ? supabase.from("tasks").select("id",{count:"exact",head:true}).eq("organization_id",orgId).not("status","in",'("completed","cancelled")').in("assigned_agent_id",nonActiveAgentIds)
       : Promise.resolve({count:0,error:null}),
+    supabase.from("agent_runs").select("id",{count:"exact",head:true}).eq("organization_id",orgId).eq("status","failed"),
+    supabase.from("workflow_runs").select("id",{count:"exact",head:true}).eq("organization_id",orgId).eq("status","failed"),
+    supabase.from("approvals").select("id",{count:"exact",head:true}).eq("organization_id",orgId).eq("status","pending").lt("created_at",new Date(now.getTime() - 48 * 60 * 60 * 1000).toISOString()),
   ]);
   const [employeeWorkloadResults, departmentWorkloadResults] = await Promise.all([
     Promise.all((agents ?? []).filter(agent => agent.status === "active").map(async agent => {
@@ -144,6 +147,10 @@ export default async function Home({ searchParams }: { searchParams: Promise<{er
   const openTasks = exactCountOrUnavailable(openTaskCountResult);
   const pendingApprovals = exactCountOrUnavailable(pendingApprovalCountResult);
   const activeTasks = (tasks ?? []).filter(t => !["completed","cancelled"].includes(t.status));
+  const failedAgentRunCount = exactCountOrUnavailable(failedAgentRunCountResult);
+  const failedWorkflowRunCount = exactCountOrUnavailable(failedWorkflowRunCountResult);
+  const failedRunCount = sumExactCounts(failedAgentRunCount, failedWorkflowRunCount);
+  const agingApprovalCount = exactCountOrUnavailable(agingApprovalCountResult);
   const exactTaskMetrics = {
     blocked: exactCountOrUnavailable(blockedTaskCountResult),
     overdue: exactCountOrUnavailable(overdueTaskCountResult),
@@ -239,7 +246,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{er
           <div className="panel"><div className="eyebrow">WORKFORCE READINESS</div><h3>{availableEmployees.length} available · {unavailableEmployees.length} unavailable</h3><p className="muted" style={{fontSize:12,marginBottom:0}}>{activeEmployees.length} active employees across {agents?.length ?? 0} saved profiles. Draft profiles are excluded from operational capacity.</p></div>
           <div className="panel"><div className="eyebrow">TASK HEALTH</div><h3>{exactTaskMetrics.blocked ?? "—"} blocked · {exactTaskMetrics.overdue ?? "—"} overdue</h3><p className="muted" style={{fontSize:12,marginBottom:0}}>{exactTaskMetrics.stale ?? "—"} open tasks were created 72+ hours ago. {exactTaskMetrics.assignedToNonActive ?? "—"} open tasks are assigned to non-active employee profiles. {Object.values(exactTaskMetrics).some(value => value === null) ? "One or more exact metrics are unavailable; check the database connection and reload." : "Counts cover all tasks in this workspace."}</p></div>
           <div className="panel"><div className="eyebrow">WORKLOAD &amp; PRIORITIES</div><h3>{workloadMetricsUnavailable ? "—" : employeesAtCapacity.length} at capacity · {exactTaskMetrics.highPriority ?? "—"} high priority</h3><p className="muted" style={{fontSize:12,marginBottom:0}}>{exactTaskMetrics.unassigned ?? "—"} unassigned tasks need routing or owner review. {workloadMetricsUnavailable || exactTaskMetrics.unassigned === null || exactTaskMetrics.highPriority === null ? "Some exact workload metrics are unavailable." : "Workspace-wide exact counts."}</p></div>
-          <div className="panel"><div className="eyebrow">EXECUTION &amp; APPROVAL HEALTH</div><h3>{failedAgentRuns.length + failedWorkflowRuns.length} failed · {agingApprovals.length} aging approvals</h3><p className="muted" style={{fontSize:12,marginBottom:0}}>Failures and approvals older than 48 hours are surfaced for owner attention. No automatic retries or approvals are performed.</p></div>
+          <div className="panel"><div className="eyebrow">EXECUTION &amp; APPROVAL HEALTH</div><h3>{failedRunCount ?? "—"} failed runs · {agingApprovalCount ?? "—"} aging approvals</h3><p className="muted" style={{fontSize:12,marginBottom:0}}>Exact organization-wide counts. Owner Attention details are limited to the latest loaded records. No automatic retries or approvals are performed.</p></div>
         </div>
         <div className="panel" style={{marginTop:14}}>
           <div className="row-between"><div><div className="eyebrow">OWNER ATTENTION</div><h3 style={{margin:"4px 0 0"}}>{executiveAlerts.length ? "Recent items requiring attention" : "No immediate operational alerts"}</h3></div><span className="pill">{executiveAlerts.length} alerts</span></div>
