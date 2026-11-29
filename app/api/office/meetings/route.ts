@@ -95,13 +95,6 @@ export async function PATCH(request: Request) {
       .eq("meeting_id", meetingId).eq("organization_id", organizationId);
     const agentIds = (attendees ?? []).map(item => item.agent_id);
     if (!agentIds.length) return NextResponse.json({ error: "This meeting has no attendees." }, { status: 409 });
-    await supabase.from("office_commands").update({ status: "completed", completed_at: new Date().toISOString() })
-      .eq("organization_id", organizationId).in("agent_id", agentIds).in("status", ["pending", "in_progress"]);
-    const { error: moveError } = await supabase.from("office_commands").insert(agentIds.map(agent_id => ({
-      organization_id: organizationId, agent_id, command: "call_to_meeting",
-      destination: "collaboration_hub", created_by: user.id,
-    })));
-    if (moveError) return NextResponse.json({ error: "Meeting could not start because employee movement commands could not be saved." }, { status: 500 });
     const now = new Date().toISOString();
     const { error } = await supabase.from("office_meetings").update({ status: "in_progress", started_at: now, updated_at: now })
       .eq("id", meetingId).eq("organization_id", organizationId);
@@ -118,17 +111,6 @@ export async function PATCH(request: Request) {
   if (error) return NextResponse.json({ error: "Meeting status could not be updated." }, { status: 500 });
   if (body.action === "complete") {
     await supabase.from("office_meeting_attendees").update({ attendance_status: "attended" }).eq("meeting_id", meetingId);
-  }
-  const { data: attendees } = await supabase.from("office_meeting_attendees").select("agent_id")
-    .eq("meeting_id", meetingId).eq("organization_id", organizationId);
-  const agentIds = (attendees ?? []).map(item => item.agent_id);
-  if (agentIds.length) {
-    await supabase.from("office_commands").update({ status: "completed", completed_at: now })
-      .eq("organization_id", organizationId).in("agent_id", agentIds).in("status", ["pending", "in_progress"]);
-    await supabase.from("office_commands").insert(agentIds.map(agent_id => ({
-      organization_id: organizationId, agent_id, command: "return_to_workstation",
-      destination: "workstation", created_by: user.id,
-    })));
   }
   return NextResponse.json({ success: true, status: nextStatus });
 }
