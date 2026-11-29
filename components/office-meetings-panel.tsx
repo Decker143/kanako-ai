@@ -329,7 +329,7 @@ export function OfficeMeetingsPanel({ organizationId, agents, meetings, taskCont
 
   return <section className="office-meetings">
     <div className="office-meetings-heading">
-      <div><div className="eyebrow">COLLABORATION HUB</div><h2>Meetings & decisions</h2><p className="muted">Schedule meetings, bring employees to the hub, and prepare AI-assisted discussion drafts for your review.</p></div>
+      <div><div className="eyebrow">OWNER-LED MEETINGS</div><h2>Meetings & decisions</h2><p className="muted">Schedule meetings, invite employee profiles, and prepare AI-assisted discussion drafts for your review.</p></div>
       <span className="office-meeting-count">{meetings.filter(m => m.status === "scheduled" || m.status === "in_progress").length} OPEN</span>
     </div>
     <form className="office-meeting-create" onSubmit={createMeeting}>
@@ -359,7 +359,7 @@ export function OfficeMeetingsPanel({ organizationId, agents, meetings, taskCont
           </button>
           {expanded === meeting.id && <div className="office-meeting-detail">
             {meeting.agenda && <div className="office-meeting-agenda"><b>Agenda</b><p>{meeting.agenda}</p></div>}
-            <div className="office-meeting-attendees"><b>Attendee attendance</b><div>{attendees.map(attendee => <span className="office-attendee-row" key={attendee.agent.id}><b>{attendee.agent.name}</b><strong className={"office-attendance-status " + attendee.attendanceStatus}>{pretty(attendee.attendanceStatus)}</strong></span>)}</div></div>
+            <div className="office-meeting-attendees"><b>Invited employees</b><div>{attendees.map(attendee => <span className="office-attendee-row" key={attendee.agent.id}><b>{attendee.agent.name}</b><strong className={"office-attendance-status " + attendee.attendanceStatus}>{pretty(attendee.attendanceStatus)}</strong></span>)}</div></div>
             <div className="office-meeting-actions">
               {meeting.status === "scheduled" && <button className="btn primary" disabled={busy} onClick={() => changeStatus(meeting, "start")}>Start meeting & call attendees</button>}
               {meeting.status === "in_progress" && <button className="btn primary" disabled={busy} onClick={() => changeStatus(meeting, "complete")}>Complete meeting</button>}
