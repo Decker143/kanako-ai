@@ -85,7 +85,8 @@ export default async function Home({ searchParams }: { searchParams: Promise<{er
   const now = new Date();
   const nowIso = now.toISOString();
   const staleCutoffIso = new Date(now.getTime() - 72 * 60 * 60 * 1000).toISOString();
-  const [openTaskCountResult, pendingApprovalCountResult, blockedTaskCountResult, overdueTaskCountResult, staleTaskCountResult, unassignedTaskCountResult, highPriorityTaskCountResult] = await Promise.all([
+  const nonActiveAgentIds = (agents ?? []).filter(agent => agent.status !== "active").map(agent => agent.id);
+  const [openTaskCountResult, pendingApprovalCountResult, blockedTaskCountResult, overdueTaskCountResult, staleTaskCountResult, unassignedTaskCountResult, highPriorityTaskCountResult, assignedToNonActiveCountResult] = await Promise.all([
     supabase.from("tasks").select("id",{count:"exact",head:true}).eq("organization_id",orgId).not("status","in",'("completed","cancelled")'),
     supabase.from("approvals").select("id",{count:"exact",head:true}).eq("organization_id",orgId).eq("status","pending"),
     supabase.from("tasks").select("id",{count:"exact",head:true}).eq("organization_id",orgId).eq("status","blocked"),
@@ -93,6 +94,9 @@ export default async function Home({ searchParams }: { searchParams: Promise<{er
     supabase.from("tasks").select("id",{count:"exact",head:true}).eq("organization_id",orgId).in("status",["queued","in_progress","blocked"]).lt("created_at",staleCutoffIso),
     supabase.from("tasks").select("id",{count:"exact",head:true}).eq("organization_id",orgId).not("status","in",'("completed","cancelled")').is("assigned_agent_id",null),
     supabase.from("tasks").select("id",{count:"exact",head:true}).eq("organization_id",orgId).not("status","in",'("completed","cancelled")').in("priority",["high","urgent"]),
+    nonActiveAgentIds.length
+      ? supabase.from("tasks").select("id",{count:"exact",head:true}).eq("organization_id",orgId).not("status","in",'("completed","cancelled")').in("assigned_agent_id",nonActiveAgentIds)
+      : Promise.resolve({count:0,error:null}),
   ]);
   const [employeeWorkloadResults, departmentWorkloadResults] = await Promise.all([
     Promise.all((agents ?? []).filter(agent => agent.status === "active").map(async agent => {
@@ -146,6 +150,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{er
     stale: exactCountOrUnavailable(staleTaskCountResult),
     unassigned: exactCountOrUnavailable(unassignedTaskCountResult),
     highPriority: exactCountOrUnavailable(highPriorityTaskCountResult),
+    assignedToNonActive: exactCountOrUnavailable(assignedToNonActiveCountResult),
   };
   const blockedTasks = activeTasks.filter(t => t.status === "blocked");
   const overdueTasks = activeTasks.filter(t => t.due_at && new Date(t.due_at).getTime() < now.getTime());
@@ -184,6 +189,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{er
   const ceoProfile = (agents ?? []).find(agent => agent.job_title === "AI Chief Executive Officer");
   const executiveAlerts = [
     ...overdueTasks.slice(0, 3).map(task => ({ label: "Overdue task", detail: task.title, href: "/?view=tasks" })),
+    ...(tasks ?? []).filter(task => !["completed","cancelled"].includes(task.status) && nonActiveAgentIds.includes(task.assigned_agent_id ?? "")).slice(0, 3).map(task => ({ label: "Task assigned to non-active employee", detail: task.title, href: "/?view=tasks" })),
     ...blockedTasks.slice(0, 3).map(task => ({ label: "Blocked task", detail: task.title, href: "/?view=tasks" })),
     ...staleTasks.filter(task => !blockedTasks.some(blocked => blocked.id === task.id)).slice(0, 2).map(task => ({ label: "Stale task · 72h+", detail: task.title, href: "/?view=tasks" })),
     ...agingApprovals.slice(0, 2).map(approval => ({ label: "Approval waiting · 48h+", detail: approval.title, href: "/?view=approvals" })),
@@ -231,7 +237,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{er
         <div className="section-head"><h2>CEO Office · Executive operations brief</h2><div className="inline-form"><span className="pill">{ceoProfile?.status ?? "CEO profile missing"}</span>{["owner","admin"].includes(role)&&<form action={generateExecutiveReport}><button className="btn secondary">Generate executive report</button></form>}</div></div>
         <div className="grid">
           <div className="panel"><div className="eyebrow">WORKFORCE READINESS</div><h3>{availableEmployees.length} available · {unavailableEmployees.length} unavailable</h3><p className="muted" style={{fontSize:12,marginBottom:0}}>{activeEmployees.length} active employees across {agents?.length ?? 0} saved profiles. Draft profiles are excluded from operational capacity.</p></div>
-          <div className="panel"><div className="eyebrow">TASK HEALTH</div><h3>{exactTaskMetrics.blocked ?? "—"} blocked · {exactTaskMetrics.overdue ?? "—"} overdue</h3><p className="muted" style={{fontSize:12,marginBottom:0}}>{exactTaskMetrics.stale ?? "—"} open tasks were created 72+ hours ago. {Object.values(exactTaskMetrics).some(value => value === null) ? "One or more exact metrics are unavailable; check the database connection and reload." : "Counts cover all tasks in this workspace."}</p></div>
+          <div className="panel"><div className="eyebrow">TASK HEALTH</div><h3>{exactTaskMetrics.blocked ?? "—"} blocked · {exactTaskMetrics.overdue ?? "—"} overdue</h3><p className="muted" style={{fontSize:12,marginBottom:0}}>{exactTaskMetrics.stale ?? "—"} open tasks were created 72+ hours ago. {exactTaskMetrics.assignedToNonActive ?? "—"} open tasks are assigned to non-active employee profiles. {Object.values(exactTaskMetrics).some(value => value === null) ? "One or more exact metrics are unavailable; check the database connection and reload." : "Counts cover all tasks in this workspace."}</p></div>
           <div className="panel"><div className="eyebrow">WORKLOAD &amp; PRIORITIES</div><h3>{workloadMetricsUnavailable ? "—" : employeesAtCapacity.length} at capacity · {exactTaskMetrics.highPriority ?? "—"} high priority</h3><p className="muted" style={{fontSize:12,marginBottom:0}}>{exactTaskMetrics.unassigned ?? "—"} unassigned tasks need routing or owner review. {workloadMetricsUnavailable || exactTaskMetrics.unassigned === null || exactTaskMetrics.highPriority === null ? "Some exact workload metrics are unavailable." : "Workspace-wide exact counts."}</p></div>
           <div className="panel"><div className="eyebrow">EXECUTION &amp; APPROVAL HEALTH</div><h3>{failedAgentRuns.length + failedWorkflowRuns.length} failed · {agingApprovals.length} aging approvals</h3><p className="muted" style={{fontSize:12,marginBottom:0}}>Failures and approvals older than 48 hours are surfaced for owner attention. No automatic retries or approvals are performed.</p></div>
         </div>
