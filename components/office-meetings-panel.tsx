@@ -135,7 +135,7 @@ export function OfficeMeetingsPanel({ organizationId, agents, meetings, taskCont
     setBusy(true); setMessage("");
     try {
       await request("/api/office/meetings", "PATCH", { organizationId, meetingId: meeting.id, action });
-      setMessage(action === "start" ? "Meeting started. Attendees have been called to the Collaboration Hub." : action === "complete" ? "Meeting completed. Attendees were sent back to their workstations." : "Meeting cancelled.");
+      setMessage(action === "start" ? "Meeting started. The owner-led meeting is now in progress." : action === "complete" ? "Meeting completed." : "Meeting cancelled.");
       router.refresh();
     } catch (error) { setMessage(error instanceof Error ? error.message : "Meeting update failed."); }
     finally { setBusy(false); }
