@@ -6,7 +6,7 @@ concurrency:
 
 on:
   push:
-    branches: [main, feature/phase1-atomic-project-plan-approval]
+    branches: [main, feature/phase1-atomic-project-plan-approval, cleanup/roadmap-aligned-workforce-meetings]
   pull_request:
     branches: [main]
 
