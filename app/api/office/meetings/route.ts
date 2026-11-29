@@ -99,7 +99,6 @@ export async function PATCH(request: Request) {
     const { error } = await supabase.from("office_meetings").update({ status: "in_progress", started_at: now, updated_at: now })
       .eq("id", meetingId).eq("organization_id", organizationId);
     if (error) return NextResponse.json({ error: "Employees were called, but the meeting status could not be updated. Refresh and check the meeting." }, { status: 500 });
-    await supabase.from("office_meeting_attendees").update({ attendance_status: "attending" }).eq("meeting_id", meetingId);
     return NextResponse.json({ success: true, status: "in_progress" });
   }
 
@@ -110,7 +109,6 @@ export async function PATCH(request: Request) {
   }).eq("id", meetingId).eq("organization_id", organizationId);
   if (error) return NextResponse.json({ error: "Meeting status could not be updated." }, { status: 500 });
   if (body.action === "complete") {
-    await supabase.from("office_meeting_attendees").update({ attendance_status: "attended" }).eq("meeting_id", meetingId);
   }
   return NextResponse.json({ success: true, status: nextStatus });
 }
