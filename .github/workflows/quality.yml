@@ -6,7 +6,7 @@ concurrency:
 
 on:
   push:
-    branches: [main, feature/phase1-atomic-project-plan-approval, cleanup/roadmap-aligned-workforce-meetings, docs/phase1-verification-status-2026-11-29, fix/phase1-ineligible-task-visibility, docs/phase1-task-visibility-merge-2026-11-29, test/phase1-command-center-metrics, docs/phase1-auth-verification-checkpoint-2026-11-29]
+    branches: [main, feature/phase1-atomic-project-plan-approval, cleanup/roadmap-aligned-workforce-meetings, docs/phase1-verification-status-2026-11-29, fix/phase1-ineligible-task-visibility, docs/phase1-task-visibility-merge-2026-11-29, test/phase1-command-center-metrics, docs/phase1-auth-verification-checkpoint-2026-11-29, docs/phase1-workforce-verification-2026-11-29]
   pull_request:
     branches: [main]
 
