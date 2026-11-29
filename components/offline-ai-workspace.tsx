@@ -30,6 +30,7 @@ type LocalRun = { id: string; agentId: string; taskId: string; output: string; m
 function buildTaskRegisterSpecification(taskTitle: string) {
   return [
     "## Task summary",
+    "Assigned task: " + taskTitle,
     "Extend the existing KANAKO AI Task Center; this is a specification only and is NOT IMPLEMENTED.",
     "",
     "## Proposed work product",
@@ -191,6 +192,12 @@ export function OfflineAIWorkspace() {
     }
   }
 
+  const refreshSnapshotRef = useRef(refreshSnapshot);
+
+  useEffect(() => {
+    refreshSnapshotRef.current = refreshSnapshot;
+  }, [refreshSnapshot]);
+
   useEffect(() => {
     let disposed = false;
     const update = () => {
@@ -198,7 +205,7 @@ export function OfflineAIWorkspace() {
       if (navigator.onLine) {
         try {
           const orgId = localStorage.getItem("kanako-ai-active-org") ?? "";
-          if (orgId) void refreshSnapshot(orgId);
+          if (orgId) void refreshSnapshotRef.current(orgId);
         } catch {
           // The offline workspace remains available without cloud context.
         }
